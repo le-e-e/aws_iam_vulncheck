@@ -6,6 +6,8 @@
 - 검토 기록 남기기               : {"action": "submit_review", "reviewer": "...", "opinion": "...",
                                     "actions": [...], "transition_notes": {"finding_key": "메모"}, "period_end": "ISO8601"}
 - 저장된 문서 해시 재확인        : {"action": "verify", "key": "..."}
+- Discord 상호작용 (함수 URL)    : X-Signature-Ed25519 헤더가 있는 요청 → 서명 확인, 검토 모달, 검토 기록
+- Discord 검토 기록 (내부 비동기): {"action": "discord_review_record", ...} → 서명을 다시 확인한 뒤 기록
 
 핸들러 이름은 기존과 같은 lambda.lambda_handler 다.
 """
@@ -14,7 +16,7 @@ from datetime import datetime, timezone
 
 import boto3
 
-from iamcheck import notify, report, review
+from iamcheck import discord, notify, report, review
 from iamcheck.collector import Collector, iso
 from iamcheck.config import Config
 from iamcheck.evidence import Store, verify_document
@@ -53,17 +55,41 @@ def handle_scan(cfg, store, event, context):
                                         "summary": doc["summary"]}}
 
 
+def _map_s3(cfg):
+    return boto3.client("s3", region_name=cfg.home_region) if cfg.reviewer_map_bucket else None
+
+
+def _async_invoker(context):
+    arn = getattr(context, "invoked_function_arn", None)
+    if not arn:
+        return None
+
+    def invoke(job):
+        boto3.client("lambda").invoke(FunctionName=arn, InvocationType="Event",
+                                      Payload=json.dumps(job).encode("utf-8"))
+    return invoke
+
+
 def lambda_handler(event, context):
     cfg = Config.from_env()
     store = _store(cfg)
+
+    if discord.is_interaction_request(event):
+        return discord.handle_interaction(event, cfg, store, _account, invoke_async=_async_invoker(context),
+                                          s3_client=_map_s3(cfg))
+
     action = (event or {}).get("action", "scan")
+
+    if action == "discord_review_record":
+        return {"statusCode": 200,
+                "body": discord.finish_async(event, cfg, store, _account(), s3_client=_map_s3(cfg))}
 
     if action == "scan":
         return handle_scan(cfg, store, event, context)
 
     if action == "review_bundle":
         bundle = review.build_bundle(store, _account(), datetime.now(timezone.utc), cfg.review_cadence_days)
-        notify.send_discord(cfg.discord_webhook_url, notify.review_bundle_payload(bundle))
+        discord.post_review_request(cfg, bundle)
         return {"statusCode": 200, "body": bundle}
 
     if action == "submit_review":

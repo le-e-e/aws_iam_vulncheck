@@ -99,6 +99,18 @@ class Store:
         with open(os.path.join(self.cfg.local_evidence_dir, key), "rb") as f:
             return f.read()
 
+    def exists(self, key):
+        if self.bucket:
+            try:
+                self.s3.head_object(Bucket=self.bucket, Key=key)
+                return True
+            except Exception as e:
+                code = str(getattr(e, "response", {}).get("Error", {}).get("Code", ""))
+                if code in ("404", "NoSuchKey", "NotFound"):
+                    return False
+                raise
+        return os.path.exists(os.path.join(self.cfg.local_evidence_dir, key))
+
     def get_json(self, key):
         return json.loads(self.get_bytes(key).decode("utf-8"))
 

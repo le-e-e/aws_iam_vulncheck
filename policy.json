@@ -57,6 +57,18 @@
       }
     },
     {
+      "Sid": "ReadReviewerMap",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::REVIEWER_MAP_BUCKET/REVIEWER_MAP_KEY"
+    },
+    {
+      "Sid": "InvokeSelfForDiscordReview",
+      "Effect": "Allow",
+      "Action": "lambda:InvokeFunction",
+      "Resource": "arn:aws:lambda:REGION:ACCOUNT_ID:function:FUNCTION_NAME"
+    },
+    {
       "Sid": "LambdaLogs",
       "Effect": "Allow",
       "Action": [

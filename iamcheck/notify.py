@@ -7,7 +7,7 @@ from . import registry
 
 def _post_json(url, payload, timeout=10):
     req = urllib.request.Request(url, data=json.dumps(payload).encode("utf-8"),
-                                 headers={"Content-Type": "application/json", "User-Agent": "aws-iam-vulncheck"})
+                                 headers={"Content-Type": "application/json", "User-Agent": "DiscordBot (https://github.com/le-e-e/aws_iam_vulncheck, 2.0)"})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         return resp.status
 
@@ -56,6 +56,10 @@ def review_bundle_payload(bundle):
     lines = ["검토 기간 %s ~ %s" % (bundle["period"]["start"], bundle["period"]["end"]),
              "실행 문서 %d개 (해시 불일치 %d개)" % (len(runs), len(bad)),
              "근거 없는 실패→통과 %d건" % len(bundle["unexplained_transitions"])]
+    for item in bundle["unexplained_transitions"][:10]:
+        lines.append("- %s %s" % (item["check_id"], item["finding_key"]))
+    if len(bundle["unexplained_transitions"]) > 10:
+        lines.append("외 %d건" % (len(bundle["unexplained_transitions"]) - 10))
     return {"embeds": [{"title": "주간 IAM 점검 검토 요청", "description": "\n".join(lines), "color": 0x2B6CB0}]}
 
 

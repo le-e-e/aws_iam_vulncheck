@@ -36,6 +36,20 @@ class Config:
     sender_email: str = ""
     ses_region: str = "ap-northeast-2"
 
+    # Discord 검토 입력 (버튼·모달). 공개 키로 모든 요청의 Ed25519 서명을 확인한다.
+    discord_application_id: str = ""
+    discord_public_key: str = ""                  # 애플리케이션 공개 키 (hex). 비밀이 아니다.
+    discord_bot_token: str = ""                   # 버튼 달린 검토 요청 메시지를 보낼 때만 필요 (비밀)
+    discord_review_channel_id: str = ""
+    discord_guild_id: str = ""                    # 설정하면 이 서버(길드)에서 온 요청만 받는다
+    discord_max_skew_seconds: int = 300           # 서명 시각 허용 오차
+    discord_async: bool = True                    # 모달 제출을 비동기로 기록 (3초 응답 제한 대비)
+    review_timezone: str = "Asia/Seoul"           # 폼에 입력한 검토 일시의 시간대
+    reviewer_map_json: str = ""                   # Discord 사용자 ID → 사람·IAM 주체 대응표 (JSON 문자열)
+    reviewer_map_bucket: str = ""                 # 또는 S3 객체 (증적 접두어 밖, 도구는 읽기만)
+    reviewer_map_key: str = ""
+    require_reviewer_mapping: bool = False        # 대응표에 없는 사용자의 입력을 거절
+
     # 증적 저장 (S3 Object Lock 버킷은 미리 만들어 두어야 한다. 도구는 버킷을 만들지 않는다.)
     evidence_bucket: str = ""
     evidence_prefix: str = "isms-p-evidence"
@@ -76,6 +90,18 @@ class Config:
             recipient_email=os.environ.get("RECIPIENT_EMAIL", ""),
             sender_email=os.environ.get("SENDER_EMAIL", ""),
             ses_region=os.environ.get("SES_REGION", "ap-northeast-2"),
+            discord_application_id=os.environ.get("DISCORD_APPLICATION_ID", ""),
+            discord_public_key=os.environ.get("DISCORD_PUBLIC_KEY", ""),
+            discord_bot_token=os.environ.get("DISCORD_BOT_TOKEN", ""),
+            discord_review_channel_id=os.environ.get("DISCORD_REVIEW_CHANNEL_ID", ""),
+            discord_guild_id=os.environ.get("DISCORD_GUILD_ID", ""),
+            discord_max_skew_seconds=_int("DISCORD_MAX_SKEW_SECONDS", 300),
+            discord_async=_bool("DISCORD_ASYNC", True),
+            review_timezone=os.environ.get("REVIEW_TIMEZONE", "Asia/Seoul"),
+            reviewer_map_json=os.environ.get("REVIEWER_MAP_JSON", ""),
+            reviewer_map_bucket=os.environ.get("REVIEWER_MAP_BUCKET", ""),
+            reviewer_map_key=os.environ.get("REVIEWER_MAP_KEY", ""),
+            require_reviewer_mapping=_bool("REQUIRE_REVIEWER_MAPPING", False),
             evidence_bucket=os.environ.get("EVIDENCE_BUCKET", ""),
             evidence_prefix=os.environ.get("EVIDENCE_PREFIX", "isms-p-evidence"),
             object_lock_mode=os.environ.get("OBJECT_LOCK_MODE", "COMPLIANCE"),
@@ -112,6 +138,7 @@ class Config:
     def public_dict(self):
         """증적 JSON 에 남길 설정 (웹훅 URL·메일 주소 같은 비밀·개인정보는 뺀다)."""
         d = asdict(self)
-        for k in ("discord_webhook_url", "recipient_email", "sender_email", "local_evidence_dir"):
+        for k in ("discord_webhook_url", "recipient_email", "sender_email", "local_evidence_dir",
+                  "discord_bot_token", "reviewer_map_json"):
             d.pop(k, None)
         return d
