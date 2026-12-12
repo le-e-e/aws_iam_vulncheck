@@ -1,31 +1,76 @@
 {
-    "Version": "2012-10-17",
-    "Statement": [
-      {
-        "Effect": "Allow",
-        "Action": [
-          "iam:GetAccountSummary",
-          "iam:ListAccessKeys",
-          "iam:GetAccessKeyLastUsed",
-          "iam:ListUsers",
-          "iam:ListRoles",
-          "iam:ListAttachedUserPolicies",
-          "iam:ListAttachedRolePolicies",
-          "iam:ListUserPolicies",
-          "iam:GetUserPolicy",
-          "iam:GetPolicy",
-          "iam:GetPolicyVersion",
-          "iam:GetLoginProfile",
-          "iam:GetAccountPasswordPolicy",
-          "iam:ListUserTags",
-          "iam:ListMFADevices",
-          "cloudtrail:LookupEvents",
-          "logs:CreateLogGroup",
-          "logs:CreateLogStream",
-          "logs:PutLogEvents",
-          "ses:SendEmail"
-        ],
-        "Resource": "*"
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "ReadIamForIsmsPChecks",
+      "Effect": "Allow",
+      "Action": [
+        "iam:GetAccountSummary",
+        "iam:GetAccountPasswordPolicy",
+        "iam:GetAccountAuthorizationDetails",
+        "iam:GenerateCredentialReport",
+        "iam:GetCredentialReport",
+        "iam:GenerateServiceLastAccessedDetails",
+        "iam:GetServiceLastAccessedDetails"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "ReadCloudTrail",
+      "Effect": "Allow",
+      "Action": [
+        "cloudtrail:LookupEvents",
+        "cloudtrail:DescribeTrails",
+        "cloudtrail:GetTrailStatus",
+        "cloudtrail:GetEventSelectors"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "ReadAccessAnalyzer",
+      "Effect": "Allow",
+      "Action": [
+        "access-analyzer:ListAnalyzers",
+        "access-analyzer:ListFindings"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "WriteEvidenceToObjectLockBucket",
+      "Effect": "Allow",
+      "Action": [
+        "s3:PutObject",
+        "s3:PutObjectRetention",
+        "s3:GetObject"
+      ],
+      "Resource": "arn:aws:s3:::EVIDENCE_BUCKET_NAME/isms-p-evidence/*"
+    },
+    {
+      "Sid": "ListEvidenceBucket",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::EVIDENCE_BUCKET_NAME",
+      "Condition": {
+        "StringLike": {
+          "s3:prefix": "isms-p-evidence/*"
+        }
       }
-    ]
-  }
+    },
+    {
+      "Sid": "LambdaLogs",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogGroup",
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": "*"
+    },
+    {
+      "Sid": "SendReportMail",
+      "Effect": "Allow",
+      "Action": "ses:SendEmail",
+      "Resource": "*"
+    }
+  ]
+}
