@@ -82,7 +82,8 @@ zip -r layer.zip python
 
 ### 증적 버킷 만들기 (먼저)
 
-증적을 저장할 S3 버킷은 **만들 때 Object Lock을 켜야** 한다. (나중에 켤 수 없다)
+증적을 저장할 S3 버킷은 **만들 때 Object Lock을 켜는 것**을 추천한다.
+이미 있는 버킷도 버전 관리를 켜면 `put-object-lock-configuration`으로 Object Lock을 켤 수 있다. 한 번 켜면 Object Lock은 끌 수 없고 버전 관리도 중지할 수 없다.
 
 ```bash
 aws s3api create-bucket --bucket <버킷 이름> --object-lock-enabled-for-bucket \
@@ -90,6 +91,7 @@ aws s3api create-bucket --bucket <버킷 이름> --object-lock-enabled-for-bucke
 ```
 
 - 보존 모드는 기본 `COMPLIANCE`, 기간은 3년(1095일)이다. COMPLIANCE는 루트도 보존 기간 안에 지울 수 없으니 처음에는 `GOVERNANCE`로 시험해 보는 것을 추천한다.
+- 증적 버킷의 `s3:PutBucketPolicy`, `s3:PutLifecycleConfiguration` 권한은 관리자만 갖도록 제한한다. (버킷 정책을 바꾸면 증적 접근을 막을 수 있고, 수명 주기 규칙을 바꾸면 보존 기간이 끝나자마자 증적이 지워지게 할 수 있다)
 - 버킷을 SSE-KMS로 암호화하면 역할에 그 키의 `kms:GenerateDataKey`, `kms:Decrypt` 권한을 더해야 한다.
 - 버킷을 지정하지 않으면 Lambda의 `/tmp`에만 남는다. 이건 증적으로 쓸 수 없으니 시험용으로만 쓴다.
 
